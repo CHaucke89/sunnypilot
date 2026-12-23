@@ -23,8 +23,8 @@ class TestAngleSaturation(OpenpilotTestCase):
   @classmethod
   def setUpClass(cls):
     super().setUpClass()
-    cls.CP = CarInterface.get_non_essential_params(CAR.KIA_EV9)
-    cls.CP_SP = CarInterface.get_non_essential_params_sp(cls.CP, CAR.KIA_EV9)
+    cls.CP = CarInterface.get_non_essential_params(CAR.KIA_SPORTAGE_HEV_2026)
+    cls.CP_SP = CarInterface.get_non_essential_params_sp(cls.CP, CAR.KIA_SPORTAGE_HEV_2026)
     cls.VM = VehicleModel(cls.CP)
 
   def _threshold_deg(self, v_ego):
@@ -48,7 +48,7 @@ class TestAngleSaturation(OpenpilotTestCase):
     assert not ControlsExt.angle_limited_by_safety(self.CP, self.CP_SP, self.VM, 90., 0., 0.)
 
   def test_lfa_alt_max_angle_limited(self):
-    CP_SP = CarInterface.get_non_essential_params_sp(self.CP, CAR.KIA_EV9)
+    CP_SP = CarInterface.get_non_essential_params_sp(self.CP, CAR.KIA_SPORTAGE_HEV_2026)
     CP_SP.flags |= HyundaiFlagsSP.CANFD_LFA_ALT_STEER.value
     max_angle = LFA_ALT_ANGLE_LIMITS.STEER_ANGLE_MAX
     v_ego = 5.1
