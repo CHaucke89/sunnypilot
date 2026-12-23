@@ -199,7 +199,7 @@ class Controls(ControlsExt):
     if self.lat_active:
       CO = self.sm['carOutput']
       if self.CP.steerControlType == car.CarParams.SteerControlType.angle:
-        self.steer_limited_by_safety = self.angle_limited_by_safety(self.CP, self.VM, CC.actuators.steeringAngleDeg,
+        self.steer_limited_by_safety = self.angle_limited_by_safety(self.CP, self.CP_SP, self.VM, CC.actuators.steeringAngleDeg,
                                                                     CO.actuatorsOutput.steeringAngleDeg, CS.vEgo)
       else:
         self.steer_limited_by_safety = abs(CC.actuators.torque - CO.actuatorsOutput.torque) > 1e-2

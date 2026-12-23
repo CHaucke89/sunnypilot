@@ -11,7 +11,10 @@ import openpilot.cereal.messaging as messaging
 from openpilot.cereal import log, custom
 
 from opendbc.car import structs
+from opendbc.car.hyundai.values import CarControllerParams as HyundaiCarControllerParams
 from opendbc.car.vehicle_model import VehicleModel
+from opendbc.sunnypilot.car.hyundai.lfa_alt import LFA_ALT_ANGLE_LIMITS
+from opendbc.sunnypilot.car.hyundai.values import HyundaiFlagsSP
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.controls.lib.latcontrol_angle import STEER_ANGLE_SATURATION_THRESHOLD
@@ -71,11 +74,16 @@ class ControlsExt(ModelStateBase):
     return bool(sm['selfdriveState'].active)
 
   @staticmethod
-  def angle_limited_by_safety(CP: structs.CarParams, VM: VehicleModel, desired_angle_deg: float, output_angle_deg: float,
-                              v_ego: float) -> bool:
+  def angle_limited_by_safety(CP: structs.CarParams, CP_SP: structs.CarParamsSP, VM: VehicleModel, desired_angle_deg: float,
+                              output_angle_deg: float, v_ego: float) -> bool:
     angle_gap_deg = desired_angle_deg - output_angle_deg
     if CP.brand != "hyundai":
       return abs(angle_gap_deg) > STEER_ANGLE_SATURATION_THRESHOLD
+
+    # The carcontroller can't command past this angle, and at low speed the shortfall can be too small in lat accel to trip the check below
+    angle_limits = LFA_ALT_ANGLE_LIMITS if CP_SP.flags & HyundaiFlagsSP.CANFD_LFA_ALT_STEER else HyundaiCarControllerParams.ANGLE_LIMITS
+    if abs(desired_angle_deg) - angle_limits.STEER_ANGLE_MAX > STEER_ANGLE_SATURATION_THRESHOLD:
+      return True
 
     # Calculate curvature from angle_gap_deg then convert to lat accel and compare - more accurate saturation warnings than a fixed degree gap
     gap_curvature = VM.calc_curvature(math.radians(angle_gap_deg), v_ego, 0.)
