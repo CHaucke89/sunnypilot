@@ -4,14 +4,18 @@ Copyright (c) 2021-, Haibin Wen, sunnypilot, and a number of other contributors.
 This file is part of sunnypilot and is licensed under the MIT License.
 See the LICENSE.md file in the root directory for more details.
 """
+import math
 import time
 
 import openpilot.cereal.messaging as messaging
 from openpilot.cereal import log, custom
 
 from opendbc.car import structs
+from opendbc.car.vehicle_model import VehicleModel
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
+from openpilot.selfdrive.controls.lib.latcontrol_angle import STEER_ANGLE_SATURATION_THRESHOLD
+from openpilot.selfdrive.controls.lib.latcontrol_curvature import LAT_ACCEL_SATURATION_THRESHOLD
 from openpilot.sunnypilot import PARAMS_UPDATE_PERIOD
 from openpilot.sunnypilot.livedelay.helpers import get_lat_delay
 from openpilot.sunnypilot.modeld_v2.modeld_base import ModelStateBase
@@ -65,6 +69,17 @@ class ControlsExt(ModelStateBase):
 
     # MADS not available, use stock state to engage
     return bool(sm['selfdriveState'].active)
+
+  @staticmethod
+  def angle_limited_by_safety(CP: structs.CarParams, VM: VehicleModel, desired_angle_deg: float, output_angle_deg: float,
+                              v_ego: float) -> bool:
+    angle_gap_deg = desired_angle_deg - output_angle_deg
+    if CP.brand != "hyundai":
+      return abs(angle_gap_deg) > STEER_ANGLE_SATURATION_THRESHOLD
+
+    # Calculate curvature from angle_gap_deg then convert to lat accel and compare - more accurate saturation warnings than a fixed degree gap
+    gap_curvature = VM.calc_curvature(math.radians(angle_gap_deg), v_ego, 0.)
+    return abs(gap_curvature) * v_ego ** 2 > LAT_ACCEL_SATURATION_THRESHOLD
 
   @staticmethod
   def get_lead_data(src: log.RadarState.LeadData) -> dict:
